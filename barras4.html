@@ -1,0 +1,1501 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Barra de Herramientas xat Integrada - Spotify & 22 Estilos</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --bg-surface: #181818;
+            --bg-pill: #121212;
+            --border-color: #282828;
+            --accent-color: #1DB954;
+            --accent-hover: #1ED760;
+            --accent-text: #000000;
+            --accent-glow: rgba(29, 185, 84, 0.45);
+            --text-primary: #FFFFFF;
+            --text-secondary: #B3B3B3;
+            --slider-track: #3E3E3E;
+            --hover-bg: rgba(255, 255, 255, 0.1);
+            --item-border: rgba(255, 255, 255, 0.06);
+        }
+
+        * {
+            -webkit-tap-highlight-color: transparent;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: transparent;
+            color: var(--text-primary);
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+            transition: color 0.3s ease;
+        }
+
+        /* Contenedor principal transparente para superponerse al chat de xat.com */
+        #xat-app-container {
+            width: 100%;
+            max-width: 1180px;
+            /* Margen superior de 74px para despegar ligeramente la barra del banner de xat.com */
+            margin: 74px auto 10px auto;
+            padding: 0 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            pointer-events: none;
+        }
+
+        @media (min-width: 1024px) {
+            #xat-app-container {
+                margin: 74px auto 10px auto;
+                padding: 0;
+            }
+        }
+
+        /* Solo los paneles interactivos capturan clics/toques; el centro deja pasar clics al chat */
+        .top-toolbar,
+        .left-panel,
+        .right-panel {
+            pointer-events: auto;
+        }
+
+        /* ================= BARRA SUPERIOR ESTILO XAT.COM + SPOTIFY ================= */
+        .top-toolbar {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 2px 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+            width: 100%;
+            position: relative;
+            z-index: 50;
+            min-height: 36px;
+            gap: 6px;
+            flex-wrap: wrap;
+            transition: background-color 0.35s ease, border-color 0.35s ease;
+        }
+
+        @media (min-width: 768px) {
+            .top-toolbar {
+                height: 36px;
+                flex-wrap: nowrap;
+            }
+        }
+
+        /* 1. Bloque de Géneros (Izquierda) con desplazamiento táctil y clic-arrastre */
+        .toolbar-left {
+            display: flex;
+            align-items: center;
+            background-color: var(--bg-pill);
+            border-radius: 20px;
+            padding: 2px 6px;
+            border: 1px solid var(--border-color);
+            gap: 3px;
+            overflow-x: auto;
+            max-width: 100%;
+            scrollbar-width: none;
+            cursor: grab;
+            user-select: none;
+            -webkit-overflow-scrolling: touch;
+            transition: background-color 0.35s ease, border-color 0.35s ease;
+        }
+        .toolbar-left:active {
+            cursor: grabbing;
+        }
+        .toolbar-left::-webkit-scrollbar {
+            display: none;
+        }
+
+        @media (min-width: 768px) {
+            .toolbar-left {
+                max-width: 440px;
+            }
+        }
+
+        .toolbar-btn {
+            background: transparent;
+            color: var(--text-secondary);
+            border: none;
+            padding: 3px 8px;
+            border-radius: 16px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .toolbar-btn:hover {
+            color: var(--text-primary);
+            background-color: var(--hover-bg);
+        }
+
+        .toolbar-btn.active {
+            background-color: var(--accent-color);
+            color: var(--accent-text);
+            font-weight: 700;
+            box-shadow: 0 2px 10px var(--accent-glow);
+        }
+
+        /* 2. Bloque Central: Mini Reproductor */
+        .toolbar-center-controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background-color: var(--bg-pill);
+            padding: 2px 10px;
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+            flex-shrink: 0;
+            transition: background-color 0.35s ease, border-color 0.35s ease;
+        }
+
+        @media (min-width: 1160px) {
+            .toolbar-center-controls {
+                position: absolute;
+                left: 50%;
+                transform: translateX(-50%);
+            }
+        }
+
+        .mini-thumb {
+            width: 22px;
+            height: 22px;
+            border-radius: 4px;
+            object-fit: cover;
+            border: 1px solid var(--border-color);
+            flex-shrink: 0;
+        }
+
+        .mini-info {
+            display: flex;
+            flex-direction: column;
+            width: 105px;
+            justify-content: center;
+        }
+
+        .mini-title {
+            font-size: 10px;
+            font-weight: bold;
+            color: var(--text-primary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            line-height: 1.2;
+        }
+
+        .mini-artist {
+            font-size: 8px;
+            color: var(--text-secondary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            line-height: 1.2;
+        }
+
+        .bar-control-btn {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            outline: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2px 3px;
+        }
+        .bar-control-btn:hover {
+            color: var(--text-primary);
+            transform: scale(1.08);
+        }
+        .bar-play-btn {
+            color: var(--accent-color);
+            font-size: 20px;
+        }
+        .bar-play-btn:hover {
+            color: var(--accent-hover);
+        }
+        .bar-autoplay-btn.active {
+            color: var(--accent-color);
+        }
+
+        /* Botones apilados con etiqueta pequeña inferior (Estilo / Ocultar) */
+        .bar-labeled-btn {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            outline: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 1px;
+            padding: 1px 4px;
+            border-radius: 6px;
+        }
+        .bar-labeled-btn:hover {
+            background-color: var(--hover-bg);
+            transform: translateY(-0.5px);
+        }
+        .bar-labeled-btn:active {
+            transform: scale(0.95);
+        }
+        .bar-labeled-text {
+            font-size: 7.5px;
+            line-height: 1;
+            font-weight: 600;
+            letter-spacing: 0.01em;
+            color: var(--text-secondary);
+        }
+
+        /* Reloj y Fecha de México */
+        .mexico-clock-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            user-select: none;
+            pointer-events: none;
+            flex-shrink: 0;
+        }
+
+        @media (min-width: 1160px) {
+            .mexico-clock-box {
+                position: absolute;
+                left: calc(50% + 145px);
+            }
+        }
+
+        /* 3. Bloque Derecho: Controles y Volumen */
+        .volume-container {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            background-color: var(--bg-pill);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 1px 10px;
+            flex-shrink: 0;
+            transition: background-color 0.35s ease, border-color 0.35s ease;
+        }
+
+        .wanderful-banner {
+            width: 62px;
+            overflow: hidden;
+            position: relative;
+            white-space: nowrap;
+        }
+
+        #volume-icon {
+            width: 15px;
+            text-align: center;
+            color: var(--text-secondary);
+        }
+
+        .volume-slider {
+            width: 60px;
+            height: 3px;
+            -webkit-appearance: none;
+            background: var(--slider-track);
+            border-radius: 2px;
+            outline: none;
+        }
+
+        .volume-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 11px;
+            height: 11px;
+            border-radius: 50%;
+            background: var(--accent-color);
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .volume-slider:hover::-webkit-slider-thumb {
+            background: var(--accent-hover);
+        }
+
+        /* ================= ESTRUCTURA PRINCIPAL DE 3 COLUMNAS ================= */
+        .main-layout {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+        }
+
+        @media (min-width: 768px) {
+            .main-layout {
+                flex-direction: row;
+                align-items: flex-start;
+            }
+        }
+
+        /* COLUMNA IZQUIERDA (Contiene el cuadro del reproductor y el botón de Spotify) */
+        .left-column {
+            width: 100%;
+            max-width: 280px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            flex-shrink: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+
+        @media (min-width: 768px) {
+            .left-column {
+                width: 215px;
+            }
+        }
+
+        /* PANEL IZQUIERDO: Carátula + Info + Tiempo */
+        .left-panel {
+            width: 100%;
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+            flex-shrink: 0;
+            transition: opacity 0.3s ease, visibility 0.3s ease, background-color 0.35s ease, border-color 0.35s ease;
+        }
+
+        /* BOTÓN DE SPOTIFY DEBAJO DEL PANEL IZQUIERDO */
+        .spotify-playlist-btn {
+            pointer-events: auto;
+            width: 100%;
+            background-color: var(--accent-color);
+            color: var(--accent-text);
+            border: 1px solid var(--accent-hover);
+            border-radius: 12px;
+            padding: 10px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            text-decoration: none;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+            transition: all 0.25s ease;
+            cursor: pointer;
+        }
+
+        .spotify-playlist-btn:hover {
+            background-color: var(--accent-hover);
+            transform: translateY(-1px);
+            box-shadow: 0 8px 22px var(--accent-glow);
+        }
+
+        .spotify-playlist-btn:active {
+            transform: scale(0.98);
+        }
+
+        @media (min-width: 768px) {
+            .left-panel {
+                width: 215px;
+            }
+        }
+
+        .player-img {
+            width: 100%;
+            aspect-ratio: 1;
+            border-radius: 8px;
+            object-fit: cover;
+            margin-bottom: 12px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.6);
+            border: 2px solid var(--bg-pill);
+            transition: box-shadow 0.3s, border-color 0.3s;
+        }
+
+        .player-info {
+            text-align: center;
+            margin-bottom: 8px;
+            width: 100%;
+        }
+
+        .player-title {
+            color: var(--text-primary);
+            font-size: 15px;
+            font-weight: bold;
+            margin-bottom: 3px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .player-artist {
+            color: var(--text-secondary);
+            font-size: 11px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .player-time-left {
+            font-size: 11px;
+            color: var(--accent-color);
+            font-family: monospace;
+            font-weight: bold;
+        }
+
+        /* ESPACIO CENTRAL TRANSPARENTE PARA EL CHAT DE XAT.COM */
+        .chat-space-spacer {
+            display: none;
+        }
+
+        @media (min-width: 1024px) {
+            .chat-space-spacer {
+                display: block;
+                flex-grow: 1;
+                max-width: 726px;
+                height: 486px;
+                pointer-events: none;
+            }
+        }
+
+        /* PANEL DERECHO: Lista de Canciones */
+        .right-panel {
+            width: 100%;
+            max-width: 280px;
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+            flex-shrink: 0;
+            overflow: hidden;
+            max-height: 486px;
+            transition: opacity 0.3s ease, visibility 0.3s ease, background-color 0.35s ease, border-color 0.35s ease;
+        }
+
+        @media (min-width: 768px) {
+            .right-panel {
+                width: 215px;
+            }
+        }
+
+        .playlist-header {
+            padding: 12px 15px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            background-color: var(--bg-pill);
+            overflow: hidden;
+            flex-shrink: 0;
+            transition: background-color 0.35s ease, border-color 0.35s ease;
+        }
+
+        .marquee-container {
+            width: 100%;
+            overflow: hidden;
+            position: relative;
+            white-space: nowrap;
+        }
+
+        .marquee-text {
+            display: inline-block;
+            padding-left: 100%;
+            animation: marquee 8s linear infinite;
+        }
+
+        @keyframes marquee {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(-100%, 0); }
+        }
+
+        .song-list-container {
+            flex-grow: 1;
+            overflow-y: auto;
+            max-height: 360px;
+            scroll-behavior: smooth;
+            -webkit-overflow-scrolling: touch;
+        }
+        .song-list-container::-webkit-scrollbar {
+            width: 4px;
+        }
+        .song-list-container::-webkit-scrollbar-thumb {
+            background: var(--slider-track);
+            border-radius: 4px;
+        }
+
+        .song-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 14px;
+            border-bottom: 1px solid var(--item-border);
+            cursor: pointer;
+            transition: background-color 0.2s;
+            min-height: 38px;
+        }
+        .song-item:hover {
+            background-color: var(--hover-bg);
+        }
+        .song-item:hover .song-number {
+            display: none;
+        }
+        .song-item:hover .play-icon-hover {
+            display: inline-block;
+        }
+
+        .song-number-container {
+            width: 20px;
+            text-align: center;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-shrink: 0;
+        }
+        .play-icon-hover {
+            display: none;
+            color: var(--text-primary);
+        }
+
+        .active-song-text {
+            color: var(--accent-color) !important;
+            font-weight: bold;
+        }
+
+        @keyframes pulse-shadow {
+            0% { box-shadow: 0 0 12px var(--accent-glow); }
+            50% { box-shadow: 0 0 26px var(--accent-color); }
+            100% { box-shadow: 0 0 12px var(--accent-glow); }
+        }
+        .playing-shadow {
+            animation: pulse-shadow 2s infinite;
+            border-color: var(--accent-color);
+        }
+
+        .theme-divider {
+            width: 1px;
+            height: 14px;
+            background-color: var(--border-color);
+            margin: 0 2px;
+            flex-shrink: 0;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="xat-app-container">
+        
+        <!-- BARRA DE HERRAMIENTAS SUPERIOR -->
+        <div class="top-toolbar">
+            <!-- 1. BLOQUE DE GÉNEROS (Izquierda) -->
+            <div class="toolbar-left" id="genre-bar">
+                <div class="flex items-center gap-1.5 px-2 py-0.5 text-[11px] font-bold flex-shrink-0" style="color: var(--text-primary);">
+                    <i class="fab fa-spotify text-sm" style="color: var(--accent-color);"></i>
+                    <span>Spotify</span>
+                </div>
+                <div class="theme-divider"></div>
+                <button class="toolbar-btn active" id="btn-banda" onclick="switchGenreView('banda')">
+                    <i class="fas fa-hat-cowboy"></i> <span>Banda</span>
+                </button>
+                <div class="theme-divider"></div>
+                <button class="toolbar-btn" id="btn-salsa" onclick="switchGenreView('salsa')">
+                    <i class="fas fa-music"></i> <span>Salsa</span>
+                </button>
+                <div class="theme-divider"></div>
+                <button class="toolbar-btn" id="btn-trova" onclick="switchGenreView('trova')">
+                    <i class="fas fa-guitar"></i> <span>Trova</span>
+                </button>
+                <div class="theme-divider"></div>
+                <button class="toolbar-btn" id="btn-sadcore" onclick="switchGenreView('sadcore')">
+                    <i class="fas fa-heart-broken"></i> <span>Sadcore</span>
+                </button>
+                <div class="theme-divider"></div>
+                <button class="toolbar-btn" id="btn-album143" onclick="switchGenreView('album143')">
+                    <i class="fas fa-record-vinyl"></i> <span>143</span>
+                </button>
+            </div>
+
+            <!-- 2. BLOQUE DE PLAY / REPRODUCTOR (Centro) -->
+            <div class="toolbar-center-controls">
+                <img src="" id="mini-thumb" class="mini-thumb" alt="Miniatura">
+                <div class="mini-info">
+                    <div id="mini-title" class="mini-title">Cargando...</div>
+                    <div id="mini-artist" class="mini-artist">Artista</div>
+                </div>
+                <div class="flex items-center gap-1.5 pl-1">
+                    <button class="bar-control-btn" title="Anterior canción" onclick="playPrevious()">
+                        <i class="fas fa-step-backward"></i>
+                    </button>
+                    <button class="bar-control-btn bar-play-btn" title="Reproducir/Pausar" onclick="togglePlay()">
+                        <i class="fas fa-play-circle" id="bar-play-icon"></i>
+                    </button>
+                    <button class="bar-control-btn" title="Siguiente canción" onclick="playNext()">
+                        <i class="fas fa-step-forward"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- RELOJ Y FECHA MÉXICO -->
+            <div class="mexico-clock-box">
+                <div id="mexico-time" class="text-[10px] font-bold leading-none" style="color: var(--accent-color);">00:00:00 p. m.</div>
+                <div id="mexico-date" class="text-[8px] leading-tight mt-0.5" style="color: var(--text-secondary);">00/00/0000</div>
+            </div>
+
+            <!-- 3. BLOQUE DE CONTROLES (Derecha) -->
+            <div class="volume-container">
+                <!-- BOTÓN ESTILO (Cambia entre 22 paletas de colores) -->
+                <button class="bar-labeled-btn" id="btn-style-theme" title="Cambiar paleta de colores (22 estilos)" onclick="cycleTheme()">
+                    <i class="fas fa-palette text-[11px]" style="color: var(--accent-color);"></i>
+                    <span class="bar-labeled-text">Estilo</span>
+                </button>
+                <div class="theme-divider"></div>
+
+                <!-- BOTÓN OCULTAR/MOSTRAR CUADROS INFERIORES -->
+                <button class="bar-labeled-btn" title="Mostrar/Ocultar Cuadros" onclick="togglePanels()">
+                    <i class="fas fa-toggle-on text-[12px]" id="toggle-panels-icon" style="color: var(--accent-color);"></i>
+                    <span class="bar-labeled-text" id="toggle-panels-label">Ocultar</span>
+                </button>
+                <div class="theme-divider"></div>
+
+                <div class="flex items-center gap-1">
+                    <button class="bar-control-btn" title="Subir lista" onclick="scrollSongList(-1)">
+                        <i class="fas fa-chevron-up text-[10px]"></i>
+                    </button>
+                    <button class="bar-control-btn" title="Bajar lista" onclick="scrollSongList(1)">
+                        <i class="fas fa-chevron-down text-[10px]"></i>
+                    </button>
+                </div>
+                <div class="theme-divider"></div>
+
+                <button class="bar-control-btn bar-autoplay-btn" id="btn-autoplay" title="Activar Modo Aleatorio" onclick="toggleAutoplay()">
+                    <i class="fas fa-random"></i>
+                </button>
+                <div class="theme-divider"></div>
+
+                <div class="wanderful-banner">
+                    <div id="wanderful-marquee" class="font-bold text-[11px] marquee-text" style="color: var(--accent-color);">Wanderful</div>
+                </div>
+                <div class="theme-divider"></div>
+
+                <button class="bar-control-btn" onclick="toggleMute()" title="Silenciar/Activar">
+                    <i class="fas fa-volume-up" id="volume-icon"></i>
+                </button>
+                <input type="range" id="volume-slider" class="volume-slider" min="0" max="1" step="0.05" value="0.7" oninput="changeVolume(this.value)">
+            </div>
+        </div>
+
+        <!-- ESTRUCTURA PRINCIPAL DE 3 COLUMNAS -->
+        <div class="main-layout">
+            
+            <!-- COLUMNA IZQUIERDA: PORTADA + BOTÓN SPOTIFY -->
+            <div class="left-column" id="left-column-box">
+                <div class="left-panel">
+                    <img src="" id="player-img" class="player-img" alt="Portada">
+                    
+                    <div class="player-info">
+                        <div id="player-title" class="player-title">Selecciona una pista</div>
+                        <div id="player-artist" class="player-artist">Playlist disponible</div>
+                    </div>
+                
+                    <div id="player-time-left" class="player-time-left">0:00 / 0:00</div>
+                </div>
+
+                <!-- BOTÓN DIRECTO A LA PLAYLIST DE SPOTIFY -->
+                <a href="https://open.spotify.com/playlist/5NCELGiMzIwDFfLR2aAwEp" target="_blank" rel="noopener noreferrer" id="open-spotify-btn" class="spotify-playlist-btn" title="Abrir playlist en Spotify">
+                    <i class="fab fa-spotify text-base"></i>
+                    <span>Abrir en Spotify</span>
+                </a>
+            </div>
+
+            <!-- ESPACIO CENTRAL TRANSPARENTE (Para el chat de xat.com) -->
+            <div class="chat-space-spacer"></div>
+
+            <!-- PANEL DERECHO: PLAYLIST -->
+            <div class="right-panel">
+                <div class="playlist-header">
+                    <div class="w-full flex flex-col justify-center">
+                        <div class="marquee-container">
+                            <div id="playlist-header-title" class="font-bold text-[11px] marquee-text" style="color: var(--text-primary);">Selecciona una pista</div>
+                        </div>
+                    </div>
+                </div>
+                <div id="song-list" class="song-list-container">
+                    <!-- Las canciones se inyectarán aquí -->
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // ================= 22 PALETAS DE COLORES (SPOTIFY CLASSIC + 21 PASTELES) =================
+        const colorThemes = [
+            // 0. Original Spotify Classic (Verde, Negro y Blanco)
+            {
+                name: "Spotify Classic",
+                surface: "#181818", pill: "#121212", border: "#282828",
+                accent: "#1DB954", accentHover: "#1ED760", accentText: "#000000",
+                glow: "rgba(29, 185, 84, 0.45)", textPrimary: "#FFFFFF", textSecondary: "#B3B3B3",
+                slider: "#3E3E3E", hoverBg: "rgba(255, 255, 255, 0.1)", itemBorder: "rgba(255, 255, 255, 0.06)"
+            },
+            // 1. Azul Alicia + Telaraña Lavanda + Ojos Azul Bebé
+            {
+                name: "1. Azul Alicia & Lavanda",
+                surface: "#F0F8FF", pill: "#E6E6FA", border: "#A2CFFE",
+                accent: "#4A90E2", accentHover: "#357ABD", accentText: "#FFFFFF",
+                glow: "rgba(74, 144, 226, 0.35)", textPrimary: "#1B2A4A", textSecondary: "#4D648D",
+                slider: "#B8D4F8", hoverBg: "rgba(74, 144, 226, 0.12)", itemBorder: "rgba(74, 144, 226, 0.15)"
+            },
+            // 2. Gris claro + Timberwolf + Platino
+            {
+                name: "2. Gris Claro & Timberwolf",
+                surface: "#E5E4E2", pill: "#DBD7D2", border: "#BEBAB5",
+                accent: "#5C5B59", accentHover: "#434240", accentText: "#FFFFFF",
+                glow: "rgba(92, 91, 89, 0.3)", textPrimary: "#222222", textSecondary: "#5A5A5A",
+                slider: "#C2BFBA", hoverBg: "rgba(0, 0, 0, 0.07)", itemBorder: "rgba(0, 0, 0, 0.08)"
+            },
+            // 3. Crayola Melocotón + Chifón Limón + Azul Claro
+            {
+                name: "3. Melocotón & Chifón Limón",
+                surface: "#FFFACD", pill: "#ADD8E6", border: "#FFCBA4",
+                accent: "#E88D5A", accentHover: "#D97742", accentText: "#FFFFFF",
+                glow: "rgba(232, 141, 90, 0.35)", textPrimary: "#2B303A", textSecondary: "#525B6C",
+                slider: "#F4C29F", hoverBg: "rgba(232, 141, 90, 0.14)", itemBorder: "rgba(0, 0, 0, 0.08)"
+            },
+            // 4. Melón Verde + Rosa Reina + Cerúleo Pálido
+            {
+                name: "4. Melón Verde & Rosa Reina",
+                surface: "#9BC4E2", pill: "#E8CCD7", border: "#82C26E",
+                accent: "#4F9D42", accentHover: "#3E8432", accentText: "#FFFFFF",
+                glow: "rgba(79, 157, 66, 0.35)", textPrimary: "#1D2B36", textSecondary: "#3E5060",
+                slider: "#B5D5B2", hoverBg: "rgba(255, 255, 255, 0.25)", itemBorder: "rgba(29, 43, 54, 0.1)"
+            },
+            // 5. Rosa Champán + Lino + Isabelline
+            {
+                name: "5. Rosa Champán & Lino",
+                surface: "#FAF0E6", pill: "#F4F0EC", border: "#F1DDCF",
+                accent: "#C58F76", accentHover: "#B07960", accentText: "#FFFFFF",
+                glow: "rgba(197, 143, 118, 0.35)", textPrimary: "#3B2D26", textSecondary: "#756056",
+                slider: "#E2C8B8", hoverBg: "rgba(197, 143, 118, 0.12)", itemBorder: "rgba(197, 143, 118, 0.16)"
+            },
+            // 6. Seda de maíz + Rosa palo + Azul Alicia
+            {
+                name: "6. Seda de Maíz & Rosa Palo",
+                surface: "#FFF8DC", pill: "#F0F8FF", border: "#E8B4B8",
+                accent: "#C97B84", accentHover: "#B5656E", accentText: "#FFFFFF",
+                glow: "rgba(201, 123, 132, 0.35)", textPrimary: "#33292A", textSecondary: "#6B585A",
+                slider: "#E5C1C5", hoverBg: "rgba(201, 123, 132, 0.12)", itemBorder: "rgba(201, 123, 132, 0.15)"
+            },
+            // 7. Max Azul + Wild Blue Yonder + Alfiler Cameo
+            {
+                name: "7. Max Azul & Cameo",
+                surface: "#A2ADD0", pill: "#47ABCC", border: "#EFBBCC",
+                accent: "#D96B93", accentHover: "#C4547D", accentText: "#FFFFFF",
+                glow: "rgba(217, 107, 147, 0.4)", textPrimary: "#172038", textSecondary: "#2C395E",
+                slider: "#D6B7C6", hoverBg: "rgba(255, 255, 255, 0.22)", itemBorder: "rgba(23, 32, 56, 0.12)"
+            },
+            // 8. Rosa Pastel + Rosa Pálido + Blanco Nieve
+            {
+                name: "8. Rosa Pastel & Blanco Nieve",
+                surface: "#FFFAFA", pill: "#FADADD", border: "#FFD1DC",
+                accent: "#E06C88", accentHover: "#CC5572", accentText: "#FFFFFF",
+                glow: "rgba(224, 108, 136, 0.35)", textPrimary: "#382228", textSecondary: "#78535D",
+                slider: "#F4BDC9", hoverBg: "rgba(224, 108, 136, 0.12)", itemBorder: "rgba(224, 108, 136, 0.14)"
+            },
+            // 9. Ultra Rojo + Flor de Cerezo + Rosa Cerdito
+            {
+                name: "9. Ultra Rojo & Flor de Cerezo",
+                surface: "#FFB7C5", pill: "#FDDDE6", border: "#FC6C85",
+                accent: "#D9385A", accentHover: "#BF2647", accentText: "#FFFFFF",
+                glow: "rgba(217, 56, 90, 0.4)", textPrimary: "#33121A", textSecondary: "#662C3B",
+                slider: "#F493A7", hoverBg: "rgba(255, 255, 255, 0.25)", itemBorder: "rgba(51, 18, 26, 0.1)"
+            },
+            // 10. Iceberg + Manzana Granny Smith + Chiffon de Limón
+            {
+                name: "10. Iceberg & Granny Smith",
+                surface: "#71A6D2", pill: "#FFFACD", border: "#A8E4A0",
+                accent: "#3D9956", accentHover: "#2E8044", accentText: "#FFFFFF",
+                glow: "rgba(61, 153, 86, 0.4)", textPrimary: "#142736", textSecondary: "#2A4559",
+                slider: "#9CD4A8", hoverBg: "rgba(255, 255, 255, 0.24)", itemBorder: "rgba(20, 39, 54, 0.12)"
+            },
+            // 11. Aguamarina + Coral claro + Melón
+            {
+                name: "11. Aguamarina & Coral Claro",
+                surface: "#7FFFD4", pill: "#FDBCB4", border: "#F08080",
+                accent: "#D95353", accentHover: "#C23E3E", accentText: "#FFFFFF",
+                glow: "rgba(217, 83, 83, 0.35)", textPrimary: "#16332B", textSecondary: "#32594E",
+                slider: "#E5A59E", hoverBg: "rgba(255, 255, 255, 0.28)", itemBorder: "rgba(22, 51, 43, 0.12)"
+            },
+            // 12. Azul turquesa + Azul aciano + Azul neón
+            {
+                name: "12. Turquesa & Azul Neón",
+                surface: "#6495ED", pill: "#00FFEF", border: "#4666FF",
+                accent: "#1B36B8", accentHover: "#12268C", accentText: "#FFFFFF",
+                glow: "rgba(27, 54, 184, 0.4)", textPrimary: "#0B163D", textSecondary: "#1D3270",
+                slider: "#8AB4F8", hoverBg: "rgba(255, 255, 255, 0.24)", itemBorder: "rgba(11, 22, 61, 0.12)"
+            },
+            // 13. Celeste + Rosa Pastel + Rosa Plata
+            {
+                name: "13. Celeste & Rosa Plata",
+                surface: "#B2FFFF", pill: "#FFD1DC", border: "#C4AEAD",
+                accent: "#A86C79", accentHover: "#8F5663", accentText: "#FFFFFF",
+                glow: "rgba(168, 108, 121, 0.35)", textPrimary: "#1E3033", textSecondary: "#455E63",
+                slider: "#D4B6BC", hoverBg: "rgba(255, 255, 255, 0.3)", itemBorder: "rgba(30, 48, 51, 0.1)"
+            },
+            // 14. Turquesa + Maíz + Rosa Salmón
+            {
+                name: "14. Turquesa, Maíz & Salmón",
+                surface: "#40E0D0", pill: "#FBEC5D", border: "#FF91A4",
+                accent: "#D95B72", accentHover: "#BF435A", accentText: "#FFFFFF",
+                glow: "rgba(217, 91, 114, 0.4)", textPrimary: "#15302E", textSecondary: "#2B5451",
+                slider: "#F0C48D", hoverBg: "rgba(255, 255, 255, 0.26)", itemBorder: "rgba(21, 48, 46, 0.12)"
+            },
+            // 15. Rosa Mimi + Malva + Azul Polvo
+            {
+                name: "15. Rosa Mimi & Malva",
+                surface: "#FFDAE9", pill: "#B0E0E6", border: "#E0B0FF",
+                accent: "#8A4F9E", accentHover: "#723B85", accentText: "#FFFFFF",
+                glow: "rgba(138, 79, 158, 0.35)", textPrimary: "#2D1E33", textSecondary: "#5A4263",
+                slider: "#D4B2E8", hoverBg: "rgba(138, 79, 158, 0.12)", itemBorder: "rgba(45, 30, 51, 0.1)"
+            },
+            // 16. Rosa brillante + Rajah + Rayos de sol
+            {
+                name: "16. Rosa Brillante & Rajah",
+                surface: "#FBAB60", pill: "#FFFD74", border: "#FF007F",
+                accent: "#D6006B", accentHover: "#B00058", accentText: "#FFFFFF",
+                glow: "rgba(214, 0, 107, 0.4)", textPrimary: "#2E1508", textSecondary: "#592D16",
+                slider: "#F2859B", hoverBg: "rgba(255, 255, 255, 0.26)", itemBorder: "rgba(46, 21, 8, 0.12)"
+            },
+            // 17. Coral claro + Albaricoque + Melón
+            {
+                name: "17. Coral, Albaricoque & Melón",
+                surface: "#FBCEB1", pill: "#FDBCB4", border: "#F08080",
+                accent: "#D14949", accentHover: "#B53636", accentText: "#FFFFFF",
+                glow: "rgba(209, 73, 73, 0.35)", textPrimary: "#381B18", textSecondary: "#6B3B36",
+                slider: "#EDA19A", hoverBg: "rgba(209, 73, 73, 0.12)", itemBorder: "rgba(56, 27, 24, 0.1)"
+            },
+            // 18. Azul Uranio + Rosa Orquídea + Lavanda Rosa
+            {
+                name: "18. Azul Uranio & Orquídea",
+                surface: "#AFDBF5", pill: "#FBAED2", border: "#F2BDCD",
+                accent: "#B84D84", accentHover: "#9E396D", accentText: "#FFFFFF",
+                glow: "rgba(184, 77, 132, 0.35)", textPrimary: "#182A38", textSecondary: "#385266",
+                slider: "#E2A8C7", hoverBg: "rgba(255, 255, 255, 0.28)", itemBorder: "rgba(24, 42, 56, 0.1)"
+            },
+            // 19. Verde Té + Celeste + Malva
+            {
+                name: "19. Verde Té, Celeste & Malva",
+                surface: "#D0F0C0", pill: "#B2FFFF", border: "#E0B0FF",
+                accent: "#6B5B95", accentHover: "#54457A", accentText: "#FFFFFF",
+                glow: "rgba(107, 91, 149, 0.35)", textPrimary: "#1D2E22", textSecondary: "#3F5947",
+                slider: "#C5B4E3", hoverBg: "rgba(107, 91, 149, 0.12)", itemBorder: "rgba(29, 46, 34, 0.1)"
+            },
+            // 20. Columbia Azul + Crema + Albaricoque
+            {
+                name: "20. Columbia Azul & Crema",
+                surface: "#C4D8E2", pill: "#FFFDD0", border: "#FBCEB1",
+                accent: "#C97548", accentHover: "#B06035", accentText: "#FFFFFF",
+                glow: "rgba(201, 117, 72, 0.35)", textPrimary: "#1D2A33", textSecondary: "#455866",
+                slider: "#E6C3A8", hoverBg: "rgba(255, 255, 255, 0.28)", itemBorder: "rgba(29, 42, 51, 0.1)"
+            },
+            // 21. Baby Blue + Salmón + Mindaro
+            {
+                name: "21. Baby Blue, Salmón & Mindaro",
+                surface: "#89CFF0", pill: "#E3F988", border: "#FA8072",
+                accent: "#D95345", accentHover: "#BF3D30", accentText: "#FFFFFF",
+                glow: "rgba(217, 83, 69, 0.4)", textPrimary: "#142936", textSecondary: "#2C4B5E",
+                slider: "#E5A095", hoverBg: "rgba(255, 255, 255, 0.26)", itemBorder: "rgba(20, 41, 54, 0.12)"
+            }
+        ];
+
+        let currentThemeIndex = 0;
+
+        function applyTheme(index) {
+            const t = colorThemes[index];
+            const root = document.documentElement;
+            root.style.setProperty('--bg-surface', t.surface);
+            root.style.setProperty('--bg-pill', t.pill);
+            root.style.setProperty('--border-color', t.border);
+            root.style.setProperty('--accent-color', t.accent);
+            root.style.setProperty('--accent-hover', t.accentHover);
+            root.style.setProperty('--accent-text', t.accentText);
+            root.style.setProperty('--accent-glow', t.glow);
+            root.style.setProperty('--text-primary', t.textPrimary);
+            root.style.setProperty('--text-secondary', t.textSecondary);
+            root.style.setProperty('--slider-track', t.slider);
+            root.style.setProperty('--hover-bg', t.hoverBg);
+            root.style.setProperty('--item-border', t.itemBorder);
+        }
+
+        function cycleTheme() {
+            currentThemeIndex = (currentThemeIndex + 1) % colorThemes.length;
+            applyTheme(currentThemeIndex);
+            const btn = document.getElementById('btn-style-theme');
+            if (btn) {
+                btn.title = `Estilo actual: ${colorThemes[currentThemeIndex].name} (${currentThemeIndex + 1}/22)`;
+            }
+        }
+
+        // ================= CATÁLOGO DE MÚSICA =================
+        const musicData = {
+            banda: {
+                name: "Banda",
+                image: "https://xatimg.com/image/HbdYxxyrAw6q.png",
+                songs: [
+                    { title: "El Beneficio De La Duda", artist: "Grupo Firme", time: "3:40", url: "https://www.dropbox.com/scl/fi/kr2y1tgq2rplh2m2pmvcw/Grupo-Firme-El-Beneficio-De-La-Duda.mp3?rlkey=ubdmv0qb2nxfybw208jfkwbd7&raw=1" },
+                    { title: "Regalo de Dios", artist: "Julión Álvarez y su Norteño Banda", time: "2:54", url: "https://www.dropbox.com/scl/fi/ec8imlegs5dgoxs6xzhhl/Juli-n-lvarez-y-su-Norte-o-Banda-Regalo-de-Dios.mp3?rlkey=kbjxj3o3sfj5ndqzlc48yoymv&raw=1" },
+                    { title: "Desde Que te Tengo", artist: "Carin León", time: "3:00", url: "https://www.dropbox.com/scl/fi/aguo78ikh9mkns96pn78a/Car-n-Le-n-Desde-Que-te-Tengo.mp3?rlkey=enyf8ecmm272uatlcxz7yef42&raw=1" },
+                    { title: "Que Vuelvas", artist: "Carin León & Grupo Frontera", time: "3:15", url: "https://www.dropbox.com/scl/fi/h04o9ge6ab7osc4e8gzo7/Carin-Leon-Grupo-Frontera-Que-Vuelvas.mp3?rlkey=9j1unu718bqjnut8wq1a490bp&raw=1" },
+                    { title: "Ya No Somos Ni Seremos", artist: "Christian Nodal", time: "3:30", url: "https://www.dropbox.com/scl/fi/7c0nc5czidtrfcaj9l81u/Christian-Nodal-Ya-No-Somos-Ni-Seremos-Letra-Lyrics.mp3?rlkey=mss62uylag546xyf6whr7y7f6&raw=1" },
+                    { title: "Don Dinero", artist: "Banda / Regional", time: "2:45", url: "https://www.dropbox.com/scl/fi/h0nux52m43u8ocs06kgt4/DON-DINERO.mp3?rlkey=ag29827ljj0ugyexpievwvhmc&raw=1" },
+                    { title: "Como En Los Viejos Tiempos", artist: "Edén Muñoz", time: "3:10", url: "https://www.dropbox.com/scl/fi/s4lddpts6j8e7sjsy3u0n/Eden-Mu-oz-Como-En-Los-Viejos-Tiempos.mp3?rlkey=k1z7n7dfjhld9m2h1bemaf2xh&raw=1" },
+                    { title: "Seremos", artist: "El Bebeto", time: "3:20", url: "https://www.dropbox.com/scl/fi/659cfqx0pi87zrq5rbjnr/El-Bebeto-Seremos.mp3?rlkey=irymtoto981iug1wsaaaw4n54&raw=1" },
+                    { title: "El Tóxico", artist: "Grupo Firme & Carin León", time: "3:12", url: "https://www.dropbox.com/scl/fi/tcza6iz0rua36lwrudeup/Grupo-Firme-Carin-Leon-El-Toxico.mp3?rlkey=jopdxnep1jk3717pc5673jqks&raw=1" },
+                    { title: "Rey Sin Reina", artist: "Julión Álvarez", time: "3:05", url: "https://www.dropbox.com/scl/fi/u1mf3lj6ns1i60o737zdr/Juli-n-lvarez-y-su-Norte-o-Banda-Rey-Sin-Reina.mp3?rlkey=v1ec5hxyiabh7bgrl3feo0lfo&raw=1" },
+                    { title: "Según Quién", artist: "Maluma & Carin León", time: "2:58", url: "https://www.dropbox.com/scl/fi/ltwiwug7uszfzcaplvfqp/Maluma-Carin-Leon-Seg-n-Qui-n.mp3?rlkey=hl12v3pmnqov613lb940k2f28&raw=1" },
+                    { title: "Sé Muy Bien Que Quieres", artist: "Víctor Ávila / El Wicho", time: "3:22", url: "https://www.dropbox.com/scl/fi/3ibv7qcrszdw845ke51y8/Victor-vila-El-Wicho-S-Muy-Bien-Que-Quieres.mp3?rlkey=db4af9owjyirhnzr43w728xzi&raw=1" }
+                ]
+            },
+            salsa: {
+                name: "Salsa",
+                image: "https://xatimg.com/image/iVI3rIhgRSDy.png",
+                songs: [
+                    { title: "Anhelo", artist: "Adolescent's Orquesta", time: "4:32", url: "https://www.dropbox.com/scl/fi/kt0yq369ca9195md3yjhv/Adolescent-s-Orquesta-Anhelo.mp3?rlkey=w6ozf6wsivglug4fesa9sv5cu&raw=1" },
+                    { title: "Virgen", artist: "Adolescent's Orquesta", time: "4:28", url: "https://www.dropbox.com/scl/fi/3k0m4muh6j6dbkat2a4v8/Adolescent-s-Orquesta-Virgen.mp3?rlkey=35m9u5ij84raqoxlq4povm4tw&raw=1" },
+                    { title: "Casi Te Envidio", artist: "Andy Montañez", time: "4:12", url: "https://www.dropbox.com/scl/fi/7g7cbel8hkdnt7jjkeoa1/Andy-Monta-ez-Casi-Te-Envidio.mp3?rlkey=etke17652fgfv3amer5bicga2&raw=1" },
+                    { title: "Con La Misma Moneda", artist: "Josimar y su Yambú", time: "3:40", url: "https://www.dropbox.com/scl/fi/zmct5rvpz2azgjfczbctu/Con-La-Misma-Moneda-Josimar-y-su-Yamb.mp3?rlkey=fggzq02tu49d3qork8059vltq&raw=1" },
+                    { title: "Conteo Regresivo", artist: "Gilberto Santa Rosa", time: "4:25", url: "https://www.dropbox.com/scl/fi/5z727efd913jygmm0ufy6/Gilberto-Santa-Rosa-Conteo-Regresivo.mp3?rlkey=4noq6xfza44b6ubriqsrzwztc&raw=1" },
+                    { title: "Gotas De Lluvia", artist: "Grupo Niche", time: "5:30", url: "https://www.dropbox.com/scl/fi/a5gqu2rgf5951dxvwzmz1/Gotas-De-Lluvia-Grupo-Niche.mp3?rlkey=dpr920sqkr9n5paz3fxe6cn28&raw=1" },
+                    { title: "Hazme Olvidarla", artist: "Salsa Romántica", time: "4:15", url: "https://www.dropbox.com/scl/fi/pmjmwtilzntoexstnrt1c/Hazme-Olvidarla.mp3?rlkey=6d3t04gonjno8wk1rtqv1pcif&raw=1" },
+                    { title: "Amores Como el Nuestro", artist: "Jerry Rivera", time: "5:00", url: "https://www.dropbox.com/scl/fi/3323brbvogm7b0d5rkq13/Jerry-Rivera-Amores-Como-el-Nuestro.mp3?rlkey=e27ylwktr1y59lxw9ysiqchfe&raw=1" },
+                    { title: "Cuenta conmigo", artist: "Jerry Rivera", time: "4:50", url: "https://www.dropbox.com/scl/fi/wqxrp74rhztiar6c0cvoz/Jerry-Rivera-Cuenta-conmigo.mp3?rlkey=sd50f43da1ar4f875b68ma8ak&raw=1" },
+                    { title: "La Cita", artist: "Galy Galiano", time: "4:10", url: "https://www.dropbox.com/scl/fi/0u1zn1nkjp5bbj278b6o3/La-Cita-Galy-Galiano-Letra.mp3?rlkey=trv5lutaztkpxo03efywax2p8&raw=1" },
+                    { title: "Ven Devórame Otra Vez", artist: "Lalo Rodríguez", time: "5:12", url: "https://www.dropbox.com/scl/fi/dvscogtlchyw4mpmokr2v/Lalo-Rodr-guez-Ven-Dev-rame-Otra-Vez.mp3?rlkey=wytadq7ka7yvimyjhf60nmqu5&raw=1" },
+                    { title: "Perdóname", artist: "Danny Daniel", time: "4:05", url: "https://www.dropbox.com/scl/fi/l94573rkiamyi8ntoadaz/Perdoname-Danny-Daniel.mp3?rlkey=mcwl9neiws6n9xcftsz32pgp9&raw=1" },
+                    { title: "Tú Con Él", artist: "Frankie Ruiz", time: "5:02", url: "https://www.dropbox.com/scl/fi/m3bh9dmnyf6rj8sqvkv5m/TU-CON-EL-Frankie-Ruiz.mp3?rlkey=1pb82ckngtsdl4vzc6vj2497c&raw=1" },
+                    { title: "Tu Me Vuelves Loco", artist: "David Zahan", time: "3:58", url: "https://www.dropbox.com/scl/fi/eb74k634t6ib7s985uvfg/Tu-Me-Vuelves-Loco-DAVID-ZAHAN.mp3?rlkey=tf8gf8j9awtlw17jykv2itu3p&raw=1" },
+                    { title: "Idilio", artist: "Willie Colón", time: "5:08", url: "https://www.dropbox.com/scl/fi/wkxzg7cmkixalsjxr6mbl/Willie-Colon-Idilio.mp3?rlkey=vx0a10pi8c7mjwmpd6xaw1cn2&raw=1" },
+                    { title: "Sin Mentiras", artist: "Yambao Orquesta", time: "4:12", url: "https://www.dropbox.com/scl/fi/wkko7l2s3p2p2tohifu0t/Yambao-Orquesta-Sin-Mentiras.mp3?rlkey=pfeybntcc4pf1c6pu4aop5vcd&raw=1" },
+                    { title: "Corazon De Acero", artist: "Yiyo Sarante", time: "4:18", url: "https://www.dropbox.com/scl/fi/s5tmpkwheikf0vyvaiqse/Yiyo-Sarante-Corazon-De-Acero.mp3?rlkey=jphxa1b8khxw0wouyd31bfdlj&raw=1" }
+                ]
+            },
+            trova: {
+                name: "Trova",
+                image: "https://xatimg.com/image/OLixSmEEgYVE.jpg",
+                songs: [
+                    { title: "A Veces Quiero Contarte", artist: "Edgar Oceransky", time: "3:45", url: "https://www.dropbox.com/scl/fi/v4v4qo2lcqi54bhytk90k/A-Veces-Quiero-Contarte.mp3?rlkey=q4s1z97qq24qh2z9czg8e8048&raw=1" },
+                    { title: "Deja Robarte", artist: "Edgar Oceransky", time: "3:30", url: "https://www.dropbox.com/scl/fi/x9u61dafalr531ro5w322/EDGAR-OCERANSKY-DEJA-ROBARTE.mp3?rlkey=oglal4nkx9l200h7tbsmmgp7g&raw=1" },
+                    { title: "En Otras Manos", artist: "Edgar Oceransky", time: "4:15", url: "https://www.dropbox.com/scl/fi/odvwono57x0ozd0ty790a/EDGAR-OCERANSKY-EN-OTRAS-MANOS.mp3?rlkey=c3s5vlo7orbee0009umzgzjss&raw=1" },
+                    { title: "En Otra Vida", artist: "Edgar Oceransky", time: "3:50", url: "https://www.dropbox.com/scl/fi/n4p0qwtq6r7zwiw054ple/EDGAR-OCERANSKY-N-OTRA-VIDA.mp3?rlkey=sbk785xgli932suwtykxh11mb&raw=1" },
+                    { title: "Sin Ti", artist: "Edgar Oceransky", time: "4:00", url: "https://www.dropbox.com/scl/fi/co1nvxv1qoonsgnmivbwf/EDGAR-OCERANSKY-SIN-TI.mp3?rlkey=872sxd9g0kuiblbabejx37q18&raw=1" },
+                    { title: "Un Beso Grande", artist: "Edgar Oceransky ft. F. Céspedes", time: "4:10", url: "https://www.dropbox.com/scl/fi/ecjkbwk9kbcqmki9y52ve/EDGAR-OCERANSKY-FT.-FRANCISCO-C-SPEDES-UN-BESO-GRANDE.mp3?rlkey=5giw8uo2yohdlox1gkd8qmx0r&raw=1" },
+                    { title: "Hoy Ten Miedo de Mí", artist: "Fernando Delgadillo", time: "4:20", url: "https://www.dropbox.com/scl/fi/ym1623d9z18pu9hvqyzzb/Fernando-Delgadillo-Hoy-Ten-Miedo-de-M.mp3?rlkey=t3uygrmty99tesenzvf432h3j&raw=1" },
+                    { title: "Juro", artist: "Edgar Oceransky", time: "3:40", url: "https://www.dropbox.com/scl/fi/9fb9shdjkz1t4sgwgjsfw/Juro.mp3?rlkey=tu4ienaabsrniwk6lgtrf96ml&raw=1" },
+                    { title: "Kilómetros de Cielo", artist: "Edgar Oceransky", time: "3:55", url: "https://www.dropbox.com/scl/fi/0decbeglgvp0aozq31hgp/Kil-metros-de-Cielo.mp3?rlkey=9vsff5u7p1vckym8olmoy7pfg&raw=1" },
+                    { title: "No Me Pidas Ser Tu Amigo", artist: "Fernando Delgadillo", time: "4:05", url: "https://www.dropbox.com/scl/fi/wxnppie036l85gkjavrx5/No-me-pidas-ser-tu-amigo-Fernando-Delgadillo.mp3?rlkey=bl4vq2o1l1fxrv1yd3f0nj1t6&raw=1" },
+                    { title: "No Te Cambio", artist: "Alejandro Filio", time: "3:45", url: "https://www.dropbox.com/scl/fi/xoac93ufssvcpylgtsn4k/No-te-cambio-Alejandro-Filio.mp3?rlkey=s7rs7hm0nj9km45c3tpbfpdx0&raw=1" },
+                    { title: "Sigo Amándote", artist: "Edgar Oceransky", time: "3:50", url: "https://www.dropbox.com/scl/fi/ml2mvx64mgfdmiyqnm7zf/Sigo-Am-ndote.mp3?rlkey=wrkrhntutxr3mzwpgies9uoul&raw=1" },
+                    { title: "Últimamente", artist: "Edgar Oceransky", time: "3:35", url: "https://www.dropbox.com/scl/fi/2u612z0z1sq8qo01wyjzx/ltimamente.mp3?rlkey=ommdudl3y7bryd6959yhp5x0y&raw=1" },
+                    { title: "Vuelve", artist: "Edgar Oceransky", time: "4:00", url: "https://www.dropbox.com/scl/fi/prdevpjlj3qpbz7tf2j4m/Vuelve.mp3?rlkey=c8hoehwz63gh8t205hrrdq7o0&raw=1" }
+                ]
+            },
+            sadcore: {
+                name: "Sadcore",
+                image: "https://xatimg.com/image/RNAPuTGrAX16.png",
+                songs: [
+                    { title: "Contigo Pero Solo", artist: "Sadcore", time: "3:30", url: "https://www.dropbox.com/scl/fi/mcvqdocpc3tck1ifnz4px/Contigo-pero-solo.mp3?rlkey=p9mnbwvqy0g193f66l8x6qvvo&raw=1" },
+                    { title: "Cuando Quieres", artist: "Sadcore", time: "3:15", url: "https://www.dropbox.com/scl/fi/jkvd2ewuck1fx28cdkfjg/Cuando-quieres.mp3?rlkey=igx98qozkf00s22amqfrzm7ue&raw=1" },
+                    { title: "Estás Pero No", artist: "Sadcore", time: "3:20", url: "https://www.dropbox.com/scl/fi/2800epy3qigrf5t1s5xs7/Est-s-pero-no.mp3?rlkey=i9xsimiexr4mc4b077vj3osqg&raw=1" },
+                    { title: "Lagos & Reik", artist: "Lagos & Reik", time: "3:10", url: "https://www.dropbox.com/scl/fi/mljhdpp4a3dnkadqov43y/Lagos-Reik.mp3?rlkey=unq2bfmidqt3itx8wx3kf8f36&raw=1" },
+                    { title: "Te Di De Más", artist: "Sadcore", time: "3:40", url: "https://www.dropbox.com/scl/fi/926b0wn6n25hfq1ly7tf3/Te-di-de-m-s.mp3?rlkey=yq0mwcgrjsu3kchafrcc4j5ip&raw=1" },
+                    { title: "Tú Ya No", artist: "Sadcore", time: "3:05", url: "https://www.dropbox.com/scl/fi/sqatlt6kofd4w6zcbobk4/T-ya-no.mp3?rlkey=oxpwf2p3p61zuz4k8pdq6wag1&raw=1" },
+                    { title: "Vives En Ayer", artist: "Sadcore", time: "3:25", url: "https://www.dropbox.com/scl/fi/lfy0ykgvhb9uzmujkp98k/Vives-en-ayer.mp3?rlkey=0cymbrqq0fapwgooy5v5gstw5&raw=1" }
+                ]
+            },
+            album143: {
+                name: "143",
+                image: "https://xatimg.com/image/EDYSgfOaQJN5.png",
+                songs: [
+                    { title: "Yo Tuve un Amor", artist: "Yuridia", time: "3:15", url: "https://www.dropbox.com/scl/fi/qvy6je27kd53fd7loa7rr/Yuridia-Yo-Tuve-un-Amor.mp3?rlkey=7dkecjcey89lhpf1bu9d7zrtw&st=p51vp68h&raw=1" },
+                    { title: "Tu Pasado y Tú", artist: "Yuridia", time: "3:22", url: "https://www.dropbox.com/scl/fi/g8rah4sohb2uyye2m3wlz/Yuridia-Tu-Pasado-y-T.mp3?rlkey=rmhidotl5xqjvh7q0crg3cmsz&st=2lf5wq5m&raw=1" },
+                    { title: "Te Estabas Tardando", artist: "Yuridia", time: "3:18", url: "https://www.dropbox.com/scl/fi/3q38dpb282pky28pgklyo/Yuridia-Te-Estabas-Tardando.mp3?rlkey=bbn79h23jsbnupal6f8ghnhvz&st=uiu800q7&raw=1" },
+                    { title: "Te Dejo", artist: "Yuridia", time: "3:28", url: "https://www.dropbox.com/scl/fi/eq99tu620c05bagtei0k5/Yuridia-Te-Dejo.mp3?rlkey=tlxbvwp9uj14xu9qzn2gmk2jg&st=nzl6en68&raw=1" },
+                    { title: "Que Se Vaya", artist: "Yuridia", time: "3:10", url: "https://www.dropbox.com/scl/fi/2ud71ae02bmnaf4qq6kkp/Yuridia-Que-Se-Vaya.mp3?rlkey=bey07q525fhdi2i0yyqdfpfan&st=nv1r2ye7&raw=1" },
+                    { title: "Para Que Seas Feliz", artist: "Yuridia", time: "3:35", url: "https://www.dropbox.com/scl/fi/dg5g2ashei27h8km8reyy/Yuridia-Para-Que-Seas-Feliz.mp3?rlkey=tv1c5smsrhgjcci7iurtl5qc8&st=08zwvq4d&raw=1" },
+                    { title: "La Duda", artist: "Yuridia", time: "3:40", url: "https://www.dropbox.com/scl/fi/ncxe3oug20uy13d172kc2/Yuridia-La-Duda.mp3?rlkey=03z3cpykcfhto23o64jil0q31&st=8ckezcmw&raw=1" },
+                    { title: "Eres Mi Nada", artist: "Yuridia", time: "3:25", url: "https://www.dropbox.com/scl/fi/vk8pbwidvs4ysx1t2g17m/Yuridia-Eres-Mi-Nada.mp3?rlkey=cvhs9wkzxudoynt5r56wk2hds&st=tavbglx7&raw=1" },
+                    { title: "Empieza a Preocuparte", artist: "Yuridia", time: "3:12", url: "https://www.dropbox.com/scl/fi/vf4jbjj4psntetq17mggl/Yuridia-Empieza-a-Preocuparte.mp3?rlkey=61t9roxdt3dn7q8acld8r1cp8&st=4hvgyxu0&raw=1" },
+                    { title: "Bajón Emocional", artist: "Yuridia", time: "3:30", url: "https://www.dropbox.com/scl/fi/6lthg0nqog039a34h9wtt/Yuridia-Baj-n-Emocional.mp3?rlkey=k7h69zgg682x2wa898urnpvow&st=vo29uvwi&raw=1" },
+                    { title: "Con Qué Se Pega un Corazón", artist: "Yuridia", time: "3:45", url: "https://www.dropbox.com/scl/fi/dkipakqaas35codvqs2uc/Yuridia-Con-Qu-Se-Pega-un-Coraz-n.mp3?rlkey=yfhoh5r8fntzmr7x621t59hkr&st=fvq56zlg&raw=1" },
+                    { title: "A Dónde Va Nuestro Amor", artist: "Playa Limbo", time: "3:38", url: "https://www.dropbox.com/scl/fi/sad1zswlqoxrg04m7ji54/Playa-Limbo-A-Donde-Va-Nuestro-Amor.mp3?rlkey=n6lklh3s6lcx9rf5nmexxuxth&st=hkyz0sfo&raw=1" },
+                    { title: "Qué Somos", artist: "Playa Limbo", time: "3:20", url: "https://www.dropbox.com/scl/fi/ezk7ys1tcyj5wmcjgor60/Playa-Limbo-Qu-Somos.mp3?rlkey=grbs2fxvo0h768wd5kneo00jv&st=3p7f15b8&raw=1" },
+                    { title: "Me Duele Aceptarlo", artist: "Carín León", time: "3:16", url: "https://www.dropbox.com/scl/fi/s5hu8nfslj0mgu6efsdup/Me-duele-aceptarlo-Car-n-Le-n.mp3?rlkey=fglch243rjyecpbhzi0o2n1qt&st=dzrwpb8c&raw=1" },
+                    { title: "Me Equivoqué", artist: "María José", time: "3:50", url: "https://www.dropbox.com/scl/fi/oc3p7ioigcxq4baol8v2s/Mar-a-Jos-Me-Equivoqu.mp3?rlkey=yl83fmptuhdsgbin0fdjr6tl1&st=a6ntf4md&raw=1" },
+                    { title: "Lo Que Tenías Conmigo", artist: "María José", time: "3:34", url: "https://www.dropbox.com/scl/fi/98g5rcsda820cqifrh76q/Mar-a-Jos-Lo-Que-Ten-as-Conmigo.mp3?rlkey=me2d13wan45gmcb2x6m8lcjbb&st=6c6aj718&raw=1" },
+                    { title: "Cuando Fuimos Nada", artist: "Joss Favela", time: "3:24", url: "https://www.dropbox.com/scl/fi/z0hgmq6txdtwv4d44pnjp/Joss-Favela-Cuando-Fuimos-Nada.mp3?rlkey=jb6smiyb3emzhj2w0g0qwjyl9&st=ia1ti3jf&raw=1" },
+                    { title: "Te Apuesto", artist: "HA*ASH & María José", time: "3:32", url: "https://www.dropbox.com/scl/fi/fntgjp4r4vs9fkyp4xu94/HA-ASH-Mar-a-Jos-Te-Apuesto.mp3?rlkey=wlt2tw0oymc2sqnpzta0uyhpj&st=76iz68ki&raw=1" },
+                    { title: "Supongo Que Lo Sabes", artist: "HA*ASH", time: "3:56", url: "https://www.dropbox.com/scl/fi/6znwvarboagn7ldkxtiyi/HA-ASH-Supongo-Que-Lo-Sabes.mp3?rlkey=vh4euw8t6wyupyzb0xruu8ugk&st=yk1myuih&raw=1" },
+                    { title: "Que Te Quieran Bonito", artist: "Grupo Firme & El Yaki", time: "3:14", url: "https://www.dropbox.com/scl/fi/rwp9wwuqqnjdfzxeq84ow/Grupo-Firme-Luis-Alfonso-Partida-El-Yaki-Que-Te-Quieran-Bonito.mp3?rlkey=hqgdlufsy7ysvav4zzcrefgtw&st=wran3x32&raw=1" },
+                    { title: "Si Usted Fuera Yo", artist: "Christian Nodal", time: "3:18", url: "https://www.dropbox.com/scl/fi/lue7roa0iv7tgwiqihqj5/Christian-Nodal-Si-Usted-Fuera-Yo.mp3?rlkey=76il236c2pgt3et3i2cq6ghj8&st=bu38jvho&raw=1" },
+                    { title: "Necesito Encontrarte", artist: "Carín León", time: "3:12", url: "https://www.dropbox.com/scl/fi/27mzx61y5hmxv2hi22490/Carin-Leon-Necesito-Encontrarte.mp3?rlkey=bdxuf8xuwqu3dxtl60mjoqmq6&st=qjra5gjp&raw=1" },
+                    { title: "Luz Sin Gravedad", artist: "Belinda", time: "3:48", url: "https://www.dropbox.com/scl/fi/5bzkoc54kwjdst1fstteb/Belinda-Luz-Sin-Gravedad.mp3?rlkey=46z02yqbdte3o8657424mg3h3&st=ln76d3hv&raw=1" },
+                    { title: "6 DE FEBRERO", artist: "Aitana", time: "2:56", url: "https://www.dropbox.com/scl/fi/ury9i242itkdyivit0nf9/Aitana-6-DE-FEBRERO.mp3?rlkey=q64uhj454e1otnjwkfh1alwou&st=gignwl88&raw=1" },
+                    { title: "Más (feat. Cali y El Dandee)", artist: "Aitana", time: "3:36", url: "https://www.dropbox.com/scl/fi/jaednbwatkgcctjegf292/Aitana-M-s-feat.-Cali-El-Dandee.mp3?rlkey=np1a99fwkocgzcqq20qjqzy8d&st=r5l0gpio&raw=1" }
+                ]
+            }
+        };
+
+        // ================= ESTADO Y MOTOR DE AUDIO ÚNICO =================
+        let currentGenreView = 'banda';
+        let playingGenre = 'banda';
+        let currentSongIndex = 0;
+        let playingSongIndex = 0;
+        let isPlaying = false;
+        let isAutoplay = false;
+        let playedSongs = new Set();
+        let panelsVisible = true;
+        let globalVolume = 0.7;
+        let previousVolume = 0.7;
+        let loadedSongUrl = '';
+
+        const sharedAudio = new Audio();
+        sharedAudio.preload = 'metadata';
+        sharedAudio.volume = globalVolume;
+
+        sharedAudio.addEventListener('timeupdate', () => {
+            if (sharedAudio.duration && !isNaN(sharedAudio.duration)) {
+                const timeStr = `${formatTime(sharedAudio.currentTime)} / ${formatTime(sharedAudio.duration)}`;
+                updateTimeDisplays(timeStr);
+            }
+        });
+
+        sharedAudio.addEventListener('ended', () => {
+            handleSongEnded();
+        });
+
+        sharedAudio.addEventListener('error', () => {
+            if (isPlaying) {
+                setTimeout(() => {
+                    if (isPlaying) handleSongEnded();
+                }, 400);
+            }
+        });
+
+        // ================= INICIALIZACIÓN Y DESLIZAMIENTO =================
+        window.onload = () => {
+            applyTheme(0);
+            switchGenreView('banda');
+            const initialSong = musicData.banda.songs[0];
+            document.getElementById('mini-title').textContent = initialSong.title;
+            document.getElementById('mini-artist').textContent = initialSong.artist;
+            document.getElementById('mini-thumb').src = musicData.banda.image;
+
+            updateMexicoClock();
+            setInterval(updateMexicoClock, 1000);
+            initGenreBarDragScroll();
+        };
+
+        function initGenreBarDragScroll() {
+            const slider = document.getElementById('genre-bar');
+            if (!slider) return;
+            let isDown = false;
+            let startX = 0;
+            let scrollLeft = 0;
+
+            slider.addEventListener('mousedown', (e) => {
+                isDown = true;
+                startX = e.pageX - slider.offsetLeft;
+                scrollLeft = slider.scrollLeft;
+            });
+            slider.addEventListener('mouseleave', () => { isDown = false; });
+            slider.addEventListener('mouseup', () => { isDown = false; });
+            slider.addEventListener('mousemove', (e) => {
+                if (!isDown) return;
+                e.preventDefault();
+                const x = e.pageX - slider.offsetLeft;
+                const walk = (x - startX) * 1.5;
+                slider.scrollLeft = scrollLeft - walk;
+            });
+        }
+
+        // ================= RELOJ MÉXICO =================
+        function updateMexicoClock() {
+            const now = new Date();
+            const timeOptions = { timeZone: 'America/Mexico_City', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true };
+            const dateOptions = { timeZone: 'America/Mexico_City', day: '2-digit', month: '2-digit', year: 'numeric' };
+
+            const timeStr = new Intl.DateTimeFormat('es-MX', timeOptions).format(now);
+            const dateStr = new Intl.DateTimeFormat('es-MX', dateOptions).format(now);
+
+            const timeEl = document.getElementById('mexico-time');
+            const dateEl = document.getElementById('mexico-date');
+            if (timeEl) timeEl.textContent = timeStr.toLowerCase();
+            if (dateEl) dateEl.textContent = dateStr;
+        }
+
+        function formatTime(seconds) {
+            if (isNaN(seconds) || seconds === Infinity) return "0:00";
+            const m = Math.floor(seconds / 60);
+            const s = Math.floor(seconds % 60).toString().padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        function updateTimeDisplays(timeText) {
+            const el = document.getElementById('player-time-left');
+            if (el) el.textContent = timeText;
+        }
+
+        // ================= LÓGICA DE REPRODUCCIÓN =================
+        function handleSongEnded() {
+            if (isAutoplay) {
+                playRandomNext();
+            } else {
+                playNextLooping();
+            }
+        }
+
+        function toggleAutoplay() {
+            isAutoplay = !isAutoplay;
+            const btn = document.getElementById('btn-autoplay');
+            if (isAutoplay) {
+                btn.classList.add('active');
+                playedSongs.clear();
+                playedSongs.add(playingSongIndex);
+            } else {
+                btn.classList.remove('active');
+            }
+        }
+
+        function playRandomNext() {
+            const data = musicData[playingGenre];
+            if (playedSongs.size >= data.songs.length) {
+                playedSongs.clear();
+            }
+            let randomIndex;
+            do {
+                randomIndex = Math.floor(Math.random() * data.songs.length);
+            } while (playedSongs.has(randomIndex) && data.songs.length > 1);
+
+            playedSongs.add(randomIndex);
+            selectSongToPlay(playingGenre, randomIndex);
+            startPlayingSelected();
+            updatePlayUI();
+        }
+
+        function playNextLooping() {
+            const data = musicData[playingGenre];
+            let nextIndex = playingSongIndex + 1;
+            if (nextIndex >= data.songs.length) nextIndex = 0;
+
+            selectSongToPlay(playingGenre, nextIndex);
+            startPlayingSelected();
+            updatePlayUI();
+        }
+
+        function switchGenreView(genreId) {
+            currentGenreView = genreId;
+            currentSongIndex = (playingGenre === genreId) ? playingSongIndex : 0;
+
+            document.querySelectorAll('.toolbar-left .toolbar-btn').forEach(btn => btn.classList.remove('active'));
+            const btn = document.getElementById(`btn-${genreId}`);
+            if (btn) {
+                btn.classList.add('active');
+                btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+            }
+
+            const data = musicData[genreId];
+            const song = data.songs[currentSongIndex];
+
+            document.getElementById('player-title').textContent = song.title;
+            document.getElementById('player-artist').textContent = song.artist;
+            document.getElementById('player-img').src = data.image;
+            document.getElementById('playlist-header-title').textContent = `${song.title} — ${song.artist}`;
+
+            if (!isPlaying || playingGenre !== genreId) {
+                updateTimeDisplays(`0:00 / ${song.time}`);
+            }
+
+            renderSongList();
+        }
+
+        function selectSongToPlay(genreId, index) {
+            playingGenre = genreId;
+            playingSongIndex = index;
+            currentGenreView = genreId;
+            currentSongIndex = index;
+
+            const data = musicData[genreId];
+            const song = data.songs[index];
+
+            document.getElementById('player-title').textContent = song.title;
+            document.getElementById('player-artist').textContent = song.artist;
+            document.getElementById('player-img').src = data.image;
+
+            document.getElementById('mini-title').textContent = song.title;
+            document.getElementById('mini-artist').textContent = song.artist;
+            document.getElementById('mini-thumb').src = data.image;
+
+            document.getElementById('playlist-header-title').textContent = `${song.title} — ${song.artist}`;
+
+            updateTimeDisplays(`0:00 / ${song.time}`);
+            renderSongList();
+
+            document.querySelectorAll('.toolbar-left .toolbar-btn').forEach(btn => btn.classList.remove('active'));
+            const btn = document.getElementById(`btn-${genreId}`);
+            if (btn) btn.classList.add('active');
+        }
+
+        function renderSongList() {
+            const data = musicData[currentGenreView];
+            const songListContainer = document.getElementById('song-list');
+            songListContainer.innerHTML = '';
+
+            data.songs.forEach((song, index) => {
+                const isSelected = (currentGenreView === playingGenre && index === playingSongIndex);
+                const titleClass = isSelected ? 'active-song-text' : '';
+
+                const songHtml = `
+                    <div class="song-item group" onclick="selectAndPlaySong('${currentGenreView}', ${index})">
+                        <div class="flex items-center gap-3 overflow-hidden w-full">
+                            <div class="song-number-container">
+                                <span class="${isSelected ? 'hidden' : 'inline'} text-[10px] song-number" style="color: var(--text-secondary);">${index + 1}</span>
+                                <i class="fas ${isSelected && isPlaying ? 'fa-pause' : 'fa-play'} text-[9px] ${isSelected ? 'inline' : 'play-icon-hover'}" style="color: var(--accent-color);"></i>
+                            </div>
+                            <div class="flex flex-col overflow-hidden w-full">
+                                <span class="${titleClass} text-[11px] font-medium truncate transition-colors" style="${!isSelected ? 'color: var(--text-primary);' : ''}">${song.title}</span>
+                                <span class="text-[9px] truncate transition-colors" style="color: var(--text-secondary);">${song.artist}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                songListContainer.innerHTML += songHtml;
+            });
+        }
+
+        function scrollSongList(direction) {
+            const container = document.getElementById('song-list');
+            const scrollAmount = 38 * 3;
+            container.scrollTop += direction * scrollAmount;
+        }
+
+        function togglePlay() {
+            if (isPlaying) {
+                sharedAudio.pause();
+                isPlaying = false;
+            } else {
+                if (!loadedSongUrl || playingGenre !== currentGenreView) {
+                    selectSongToPlay(currentGenreView, currentSongIndex);
+                }
+                startPlayingSelected();
+            }
+            updatePlayUI();
+        }
+
+        function startPlayingSelected() {
+            const data = musicData[playingGenre];
+            const song = data.songs[playingSongIndex];
+            playedSongs.add(playingSongIndex);
+
+            if (loadedSongUrl !== song.url) {
+                sharedAudio.pause();
+                sharedAudio.src = song.url;
+                sharedAudio.currentTime = 0;
+                loadedSongUrl = song.url;
+            }
+
+            sharedAudio.volume = globalVolume;
+            const playPromise = sharedAudio.play();
+            if (playPromise !== undefined) {
+                playPromise.catch(() => {});
+            }
+            isPlaying = true;
+
+            document.getElementById('mini-title').textContent = song.title;
+            document.getElementById('mini-artist').textContent = song.artist;
+            document.getElementById('mini-thumb').src = data.image;
+        }
+
+        function selectAndPlaySong(genreId, index) {
+            if (genreId === playingGenre && index === playingSongIndex && isPlaying) {
+                togglePlay();
+                return;
+            }
+            selectSongToPlay(genreId, index);
+            startPlayingSelected();
+            updatePlayUI();
+        }
+
+        function playNext() {
+            const wasPlaying = isPlaying;
+            if (isPlaying) {
+                sharedAudio.pause();
+                isPlaying = false;
+            }
+
+            const data = musicData[playingGenre];
+            let nextIndex = playingSongIndex + 1;
+            if (nextIndex >= data.songs.length) nextIndex = 0;
+
+            selectSongToPlay(playingGenre, nextIndex);
+
+            if (wasPlaying) {
+                startPlayingSelected();
+            }
+            updatePlayUI();
+        }
+
+        function playPrevious() {
+            const wasPlaying = isPlaying;
+            if (isPlaying) {
+                sharedAudio.pause();
+                isPlaying = false;
+            }
+
+            const data = musicData[playingGenre];
+            let prevIndex = playingSongIndex - 1;
+            if (prevIndex < 0) prevIndex = data.songs.length - 1;
+
+            selectSongToPlay(playingGenre, prevIndex);
+
+            if (wasPlaying) {
+                startPlayingSelected();
+            }
+            updatePlayUI();
+        }
+
+        function updatePlayUI() {
+            const iconClass = isPlaying ? 'fa-pause-circle' : 'fa-play-circle';
+            document.getElementById('bar-play-icon').className = `fas ${iconClass}`;
+
+            const playerImg = document.getElementById('player-img');
+            if (isPlaying) {
+                playerImg.classList.add('playing-shadow');
+            } else {
+                playerImg.classList.remove('playing-shadow');
+            }
+
+            renderSongList();
+        }
+
+        function changeVolume(val) {
+            globalVolume = parseFloat(val);
+            sharedAudio.volume = globalVolume;
+
+            const icon = document.getElementById('volume-icon');
+            if (globalVolume === 0) {
+                icon.className = "fas fa-volume-mute";
+            } else if (globalVolume < 0.4) {
+                icon.className = "fas fa-volume-down";
+            } else {
+                icon.className = "fas fa-volume-up";
+            }
+        }
+
+        function toggleMute() {
+            const slider = document.getElementById('volume-slider');
+            if (parseFloat(slider.value) > 0) {
+                previousVolume = slider.value;
+                slider.value = 0;
+                changeVolume(0);
+            } else {
+                slider.value = previousVolume;
+                changeVolume(previousVolume);
+            }
+        }
+
+        function togglePanels() {
+            panelsVisible = !panelsVisible;
+            const leftColumn = document.getElementById('left-column-box');
+            const leftPanel = document.querySelector('.left-panel');
+            const spotifyBtn = document.getElementById('open-spotify-btn');
+            const rightPanel = document.querySelector('.right-panel');
+            const icon = document.getElementById('toggle-panels-icon');
+            const label = document.getElementById('toggle-panels-label');
+
+            if (panelsVisible) {
+                if (leftColumn) {
+                    leftColumn.style.opacity = '1';
+                    leftColumn.style.visibility = 'visible';
+                }
+                if (leftPanel) {
+                    leftPanel.style.opacity = '1';
+                    leftPanel.style.visibility = 'visible';
+                    leftPanel.style.pointerEvents = 'auto';
+                }
+                if (spotifyBtn) {
+                    spotifyBtn.style.opacity = '1';
+                    spotifyBtn.style.visibility = 'visible';
+                    spotifyBtn.style.pointerEvents = 'auto';
+                }
+                if (rightPanel) {
+                    rightPanel.style.opacity = '1';
+                    rightPanel.style.visibility = 'visible';
+                    rightPanel.style.pointerEvents = 'auto';
+                }
+                icon.className = 'fas fa-toggle-on text-[12px]';
+                icon.style.color = 'var(--accent-color)';
+                if (label) label.textContent = 'Ocultar';
+            } else {
+                if (leftColumn) {
+                    leftColumn.style.opacity = '0';
+                    leftColumn.style.visibility = 'hidden';
+                }
+                if (leftPanel) {
+                    leftPanel.style.opacity = '0';
+                    leftPanel.style.visibility = 'hidden';
+                    leftPanel.style.pointerEvents = 'none';
+                }
+                if (spotifyBtn) {
+                    spotifyBtn.style.opacity = '0';
+                    spotifyBtn.style.visibility = 'hidden';
+                    spotifyBtn.style.pointerEvents = 'none';
+                }
+                if (rightPanel) {
+                    rightPanel.style.opacity = '0';
+                    rightPanel.style.visibility = 'hidden';
+                    rightPanel.style.pointerEvents = 'none';
+                }
+                icon.className = 'fas fa-toggle-off text-[12px]';
+                icon.style.color = 'var(--text-secondary)';
+                if (label) label.textContent = 'Mostrar';
+            }
+        }
+
+        // Exposición explícita en window para controladores inline
+        window.switchGenreView = switchGenreView;
+        window.playPrevious = playPrevious;
+        window.togglePlay = togglePlay;
+        window.playNext = playNext;
+        window.cycleTheme = cycleTheme;
+        window.togglePanels = togglePanels;
+        window.scrollSongList = scrollSongList;
+        window.toggleAutoplay = toggleAutoplay;
+        window.toggleMute = toggleMute;
+        window.changeVolume = changeVolume;
+        window.selectAndPlaySong = selectAndPlaySong;
+    </script>
+</body>
+</html>
